@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Production / Docker PostgreSQL schema (identical models to schema.prisma)
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String            @id @default(uuid())
+  fullName            String
+  email               String            @unique
+  phoneWhatsapp       String
+  passwordHash        String
+  role                String            @default("PATIENT")
+  mustChangePassword  Boolean           @default(false)
+  failedLoginAttempts Int               @default(0)
+  lockedUntil         DateTime?
+  passwordChangedAt   DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  refreshTokens       RefreshToken[]
+  passwordHistory     PasswordHistory[]
+  appointments        Appointment[]
+  chatSessions        ChatSession[]
+  auditLogs           AuditLog[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordHistory {
+  id           String   @id @default(uuid())
+  userId       String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Department {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  doctors     Doctor[]
+}
+
+model Doctor {
+  id                 String        @id @default(uuid())
+  departmentId       String
+  fullName           String
+  specialty          String
+  bio                String
+  experienceYears    Int           @default(5)
+  consultationFee    Int           @default(60)
+  rating             Float         @default(4.8)
+  availableSlotsJson String        @default("[\"09:00\",\"09:30\",\"10:00\",\"11:00\",\"14:00\",\"15:30\"]")
+  isActive           Boolean       @default(true)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  department         Department    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  appointments       Appointment[]
+
+  @@index([departmentId])
+}
+
+model Appointment {
+  id              String                 @id @default(uuid())
+  bookingCode     String                 @unique
+  patientId       String
+  doctorId        String
+  appointmentDate String
+  slotStart       String
+  activeSlotKey   String?                @unique
+  patientPhone    String
+  symptomsNote    String?
+  status          String                 @default("CONFIRMED")
+  reminderSent    Boolean                @default(false)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  patient         User                   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor          Doctor                 @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  notifications   WhatsAppNotification[]
+
+  @@index([patientId])
+  @@index([doctorId, appointmentDate])
+}
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  userId    String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages  ChatMessage[]
+}
+
+model ChatMessage {
+  id             String      @id @default(uuid())
+  sessionId      String
+  role           String
+  content        String
+  governanceFlag String      @default("SAFE")
+  tokensUsed     Int         @default(0)
+  model          String?
+  createdAt      DateTime    @default(now())
+
+  session        ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([governanceFlag])
+}
+
+model AiGovernancePolicy {
+  id                String   @id @default("default")
+  aiEnabled         Boolean  @default(true)
+  modelName         String   @default("gpt-4o-mini")
+  maxTokensPerReply Int      @default(350)
+  dailyTokenLimit   Int      @default(100000)
+  disclaimer        String   @default("AI Governance Active: Scheduling & department guidance only — never medical diagnosis or prescriptions.")
+  updatedAt         DateTime @updatedAt
+}
+
+model WhatsAppNotification {
+  id                String       @id @default(uuid())
+  appointmentId     String?
+  recipientPhone    String
+  eventType         String
+  messageBody       String
+  provider          String
+  status            String
+  providerMessageId String?
+  createdAt         DateTime     @default(now())
+
+  appointment       Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorId      String?
+  actorEmail   String?
+  action       String
+  targetType   String?
+  targetId     String?
+  ipAddress    String?
+  userAgent    String?
+  metadataJson String?
+  createdAt    DateTime @default(now())
+
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action])
+}
