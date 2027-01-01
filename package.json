@@ -1,0 +1,14 @@
+{
+  "name": "auracare-ai-hospital-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AuraCare AI-Enabled Hospital Booking System (React + 3D UI, Node.js/Express Modular Monolith, Python FastAPI OpenAI gpt-4o-mini, WhatsApp Alerts)",
+  "scripts": {
+    "dev:client": "npm --prefix apps/client run dev",
+    "dev:server": "npm --prefix apps/server run dev",
+    "build:client": "npm --prefix apps/client run build",
+    "test:server": "npm --prefix apps/server test",
+    "test:client": "npm --prefix apps/client test",
+    "db:setup": "npm --prefix apps/server run db:setup"
+  }
+}

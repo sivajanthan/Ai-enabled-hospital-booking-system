@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+apps/client/node_modules/
+apps/server/node_modules/
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables & secrets (NEVER commit!)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+apps/*/.env
+apps/*/.env.*
+!apps/*/.env.example
+
+# Build outputs
+dist/
+build/
+coverage/
+
+# Local SQLite DB files
+apps/server/prisma/*.db
+apps/server/prisma/*.db-journal
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
